@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ефективність рейсів (DWH)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #0f172a;
+      --bg-panel: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-green: #4ade80;
+      --accent-orange: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .top-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+    }
+
+    .filters-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 125px;
+    }
+
+    .form-group label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input, select {
+      height: 30px;
+      padding: 4px 8px;
+      background: var(--bg-body);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Степпер -/+ для выбора количества узлов */
+    .stepper {
+      display: flex;
+      align-items: center;
+      height: 30px;
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .stepper button {
+      width: 28px;
+      height: 100%;
+      background: #162032;
+      color: var(--accent);
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .stepper button:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .stepper input {
+      width: 38px;
+      height: 100%;
+      border: none;
+      text-align: center;
+      font-weight: 700;
+      padding: 0;
+      background: transparent;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .btn {
+      height: 30px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .btn-primary:hover { background: #7dd3fc; }
+
+    .btn-export {
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--accent-green);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+    .btn-export:hover {
+      background: var(--accent-green);
+      color: #0f172a;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-title {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .table-wrapper {
+      flex: 1;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: auto;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid rgba(51, 65, 85, 0.4);
+      text-align: left;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #162032;
+      color: var(--text-muted);
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      z-index: 10;
+    }
+
+    th.calc-col {
+      color: var(--accent);
+      background: #17253b;
+    }
+
+    th.seg-group {
+      border-left: 2px solid var(--border);
+    }
+
+    td.seg-group {
+      border-left: 2px solid rgba(56, 189, 248, 0.25);
+    }
+
+    tr.data-row {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    tr.data-row:hover {
+      background: #283548;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .st-delivered { background: rgba(74, 222, 128, 0.15); color: #4ade80; }
+    .st-active { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+    .st-planned { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+    .st-created { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .st-canceled { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+    .val-late { color: #ef4444; font-weight: 700; }
+    .val-early { color: #4ade80; }
+    .val-warn { color: #f59e0b; font-weight: 600; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 1050px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sub-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+  <div class="top-bar">
+    <div class="header-line">
+      <h1>Аналітика ефективності рейсів (TMS / DWH)</h1>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span id="statusMsg" style="font-size: 0.75rem; color: var(--text-muted);">Оберіть параметри та натисніть «Отримати з DWH»</span>
+        <button class="btn btn-export" onclick="exportCSV()">📥 Експорт в CSV</button>
+      </div>
+    </div>
+
+    <div class="filters-grid">
+      <!-- Серверные фильтры (DWH) -->
+      <div class="form-group">
+        <label>Тип дати (S1):</label>
+        <select id="dateType">
+          <option value="scheduled">Графік виїзду (Plan)</option>
+          <option value="actual">Факт виїзду (Fact)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Дата з:</label>
+        <input type="date" id="dateFrom">
+      </div>
+      <div class="form-group">
+        <label>Дата по:</label>
+        <input type="date" id="dateTo">
+      </div>
+      <div class="form-group" style="min-width: 140px;">
+        <label style="color: var(--accent);">Регіон виїзду (ФРД):</label>
+        <input type="text" id="originFrd" placeholder="Напр. Львів, Київ">
+      </div>
+      <div class="form-group" style="min-width: 145px;">
+        <label style="color: var(--accent);">Перший підрозділ:</label>
+        <input type="text" id="originCode" placeholder="Напр. Umn-T2c, KIC">
+      </div>
+      <div class="form-group">
+        <label style="color: var(--accent);">Тип доставки:</label>
+        <select id="deliveryType">
+          <option value="">Усі типи</option>
+          <option value="Міжрегіональна">Міжрегіональна</option>
+          <option value="Регіональна">Регіональна</option>
+          <option value="Міська">Міська</option>
+        </select>
+      </div>
+      <div class="form-group" style="min-width: 130px;">
+        <label>№ Рейсу:</label>
+        <input type="text" id="routeNumber" placeholder="RT00...">
+      </div>
+      <button class="btn btn-primary" onclick="fetchRoutes()">Отримати з DWH</button>
+
+      <div style="width: 1px; height: 28px; background: var(--border); margin: 0 2px;"></div>
+
+      <!-- Локальные срезы и настройка узлов -->
+      <div class="form-group">
+        <label>Статус рейсу:</label>
+        <select id="filterStatus" onchange="renderTable()">
+          <option value="">Усі статуси</option>
+          <option value="Доставлений">Доставлений</option>
+          <option value="Виконується">Виконується</option>
+          <option value="Спланований">Спланований</option>
+          <option value="Створений">Створений</option>
+          <option value="Скасований">Скасований</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Відхилення виїзду 1:</label>
+        <select id="filterDelay" onchange="renderTable()">
+          <option value="">Усі рейси</option>
+          <option value="late">З запізненням (> 0 хв)</option>
+          <option value="ontime">Вчасно / Раніше (<= 0 хв)</option>
+        </select>
+      </div>
+      <div class="form-group" style="min-width: 105px;">
+        <label style="color: var(--accent-green);">К-ть вузлів:</label>
+        <div class="stepper">
+          <button type="button" onclick="changeNodeCount(-1)">−</button>
+          <input type="number" id="nodeCountInput" value="5" min="2" max="12" onchange="renderTable()">
+          <button type="button" onclick="changeNodeCount(1)">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI ПАНЕЛЬ -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <span class="kpi-title">Кількість рейсів</span>
+      <span class="kpi-val" id="kpiCount">0</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-title">Загальна вага (кг)</span>
+      <span class="kpi-val" id="kpiWeight" style="color: var(--accent);">0</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-title">Середнє завантаження %</span>
+      <span class="kpi-val" id="kpiLoadPct" style="color: var(--accent-green);">0%</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-title">Загальний пробіг (км)</span>
+      <span class="kpi-val" id="kpiMileage">0</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-title">Рейсів із запізненням (S1)</span>
+      <span class="kpi-val" id="kpiLateCount" style="color: var(--accent-red);">0</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-title">Сер. простій після завант. (S1)</span>
+      <span class="kpi-val" id="kpiAvgIdle" style="color: var(--accent-orange);">0 хв</span>
+    </div>
+  </div>
+
+  <!-- ТАБЛИЦА ДАННЫХ -->
+  <div class="table-wrapper">
+    <table id="routesTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody">
+        <tr><td style="text-align:center; padding: 30px; color: var(--text-muted);">Натисніть «Отримати з DWH» для завантаження даних</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ДЕТАЛЕЙ РЕЙСА -->
+  <div id="detailModal" class="modal-overlay" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="color: var(--accent); font-size: 1rem;">Деталі рейсу</h3>
+        <span style="cursor:pointer; font-size:1.2rem; color:var(--text-muted);" onclick="closeModal()">✖</span>
+      </div>
+      <div class="modal-body" id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    let allRoutes = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const iso = yesterday.toISOString().split('T')[0];
+      document.getElementById('dateFrom').value = iso;
+      document.getElementById('dateTo').value = iso;
+      renderTable();
+    });
+
+    function changeNodeCount(delta) {
+      const inp = document.getElementById('nodeCountInput');
+      let val = parseInt(inp.value, 10) || 5;
+      val = Math.min(12, Math.max(2, val + delta));
+      inp.value = val;
+      renderTable();
+    }
+
+    function getActiveNodeCount() {
+      const inp = document.getElementById('nodeCountInput');
+      return Math.min(12, Math.max(2, parseInt(inp.value, 10) || 5));
+    }
+
+    async function fetchRoutes() {
+      const dateType = document.getElementById('dateType').value;
+      const dateFrom = document.getElementById('dateFrom').value;
+      const dateTo = document.getElementById('dateTo').value;
+      const originFrd = document.getElementById('originFrd').value.trim();
+      const originCode = document.getElementById('originCode').value.trim();
+      const deliveryType = document.getElementById('deliveryType').value;
+      const routeNumber = document.getElementById('routeNumber').value.trim();
+      const statusMsg = document.getElementById('statusMsg');
+
+      if (!dateFrom || !dateTo) {
+        alert('Оберіть діапазон дат');
+        return;
+      }
+
+      statusMsg.innerText = 'Завантаження даних з DWH...';
+      statusMsg.style.color = '#38bdf8';
+
+      const url = new URL('http://127.0.0.1:5000/api/routes');
+      url.searchParams.append('date_type', dateType);
+      url.searchParams.append('date_from', dateFrom);
+      url.searchParams.append('date_to', dateTo);
+      if (originFrd) url.searchParams.append('origin_frd', originFrd);
+      if (originCode) url.searchParams.append('origin_code', originCode);
+      if (deliveryType) url.searchParams.append('delivery_type', deliveryType);
+      if (routeNumber) url.searchParams.append('route_number', routeNumber);
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Помилка сервера');
+
+        allRoutes = data.routes || [];
+        if (data.maxSegments) {
+          document.getElementById('nodeCountInput').value = Math.min(12, Math.max(2, data.maxSegments));
+        }
+
+        renderTable();
+
+        statusMsg.innerText = `Завантажено рейсів: ${allRoutes.length} (макс. вузлів: ${data.maxSegments || 2})`;
+        statusMsg.style.color = '#4ade80';
+      } catch (err) {
+        statusMsg.innerText = 'Помилка: ' + err.message;
+        statusMsg.style.color = '#ef4444';
+      }
+    }
+
+    function getFilteredRoutes() {
+      const st = document.getElementById('filterStatus').value;
+      const delay = document.getElementById('filterDelay').value;
+
+      return allRoutes.filter(r => {
+        if (st && r.status !== st) return false;
+        if (delay === 'late' && !(r.dev1 !== null && r.dev1 > 0)) return false;
+        if (delay === 'ontime' && !(r.dev1 !== null && r.dev1 <= 0)) return false;
+        return true;
+      });
+    }
+
+    function fmtTime(dtStr) {
+      if (!dtStr || dtStr.startsWith('1900-01-01')) return '—';
+      return dtStr.slice(5, 16);
+    }
+
+    function fmtDiff(val) {
+      if (val === null || val === undefined) return '—';
+      if (val > 0) return `<span class="val-late">+${val}</span>`;
+      if (val < 0) return `<span class="val-early">${val}</span>`;
+      return `<span>0</span>`;
+    }
+
+    function getStatusBadge(st) {
+      const map = {
+        'Доставлений': 'st-delivered',
+        'Виконується': 'st-active',
+        'Спланований': 'st-planned',
+        'Створений': 'st-created',
+        'Скасований': 'st-canceled'
+      };
+      return `<span class="badge ${map[st] || 'st-planned'}">${st}</span>`;
+    }
+
+    // Порядок колонок строго по листу "Аркуш2" (без пустой колонки "Коментар до графіку")
+    function buildDynamicColumns(nodeCount) {
+      const cols = [
+        { title: 'Тип доставки', render: r => r.deliveryType || '—', raw: r => r.deliveryType },
+        { title: 'Регіон виїзду', calc: true, render: r => r.originFRD, raw: r => r.originFRD },
+        { title: 'Місто виїзду', calc: true, render: r => r.originCity, raw: r => r.originCity },
+        { title: 'Місто приїзду', calc: true, render: r => r.destinationCity, raw: r => r.destinationCity },
+        { title: 'Рейс', render: r => `<b>${r.number}</b>`, raw: r => r.number },
+        { title: 'Графік', render: r => r.routeScheduleCode || '—', raw: r => r.routeScheduleCode },
+        { title: 'Статус рейсу', calc: true, render: r => getStatusBadge(r.status), raw: r => r.status },
+        { title: 'Причина створення', render: r => r.creationReason || '—', raw: r => r.creationReason },
+        { title: 'Маршрут', render: r => r.route || '—', raw: r => r.route },
+        { title: 'Дедлайн', render: r => r.isDeadline || '—', raw: r => r.isDeadline }
+      ];
+
+      // Графік виїзду 1..N та Факт виїзду 1..N
+      for (let i = 1; i <= nodeCount; i++) {
+        cols.push(
+          { title: `Графік виїзду ${i}`, groupStart: i === 1, render: r => fmtTime(r[`schedDep${i}`]), raw: r => r[`schedDep${i}`] },
+          { title: `Факт виїзду ${i}`, render: r => fmtTime(r[`actDep${i}`]), raw: r => r[`actDep${i}`] }
+        );
+      }
+
+      // Вага загальна
+      cols.push({ title: 'Вага', calc: true, groupStart: true, render: r => `<b>${r.totalWeight}</b>`, raw: r => r.totalWeight });
+
+      // Вага 1..N
+      for (let i = 1; i <= nodeCount; i++) {
+        cols.push({ title: `Вага ${i}`, calc: true, render: r => r[`weight${i}`] ?? '—', raw: r => r[`weight${i}`] });
+      }
+
+      // ТЗ, Наряд, Відомості, DAX, Найм, Партнер, %, Місткість, Км, Типи
+      cols.push(
+        { title: 'Тип ТЗ План', groupStart: true, render: r => r.scheduledVehicleType || '—', raw: r => r.scheduledVehicleType },
+        { title: 'Тип ТЗ Факт', render: r => r.actualVehicleType || '—', raw: r => r.actualVehicleType },
+        { title: 'Наряд', render: r => r.routeScheduleNote || '—', raw: r => r.routeScheduleNote },
+        { title: 'Відомості', render: r => `<span title="${r.scanNumbersStr}">${r.scansCount > 0 ? `${r.scansCount} шт.` : '—'}</span>`, raw: r => r.scanNumbersStr },
+        { title: 'Цифра DAX', render: r => r.routeScheduleNumber || '—', raw: r => r.routeScheduleNumber },
+        { title: 'Найм', render: r => r.isHiredCar || '—', raw: r => r.isHiredCar },
+        { title: 'Номер ТЗ', render: r => r.vehicle || '—', raw: r => r.vehicle },
+        { title: 'Партнер', render: r => r.partner || '—', raw: r => r.partner },
+        { title: '%', calc: true, render: r => `<span class="${r.loadPct < 50 ? 'val-warn' : ''}">${r.loadPct}%</span>`, raw: r => r.loadPct },
+        { title: 'Місткість', render: r => r.capacity || '—', raw: r => r.capacity },
+        { title: 'Км', calc: true, render: r => r.mileage, raw: r => r.mileage },
+        { title: 'Тип завантаження', render: r => r.loadingType || '—', raw: r => r.loadingType },
+        { title: 'Тип витрат', render: r => r.expenseType || '—', raw: r => r.expenseType }
+      );
+
+      // Відхилення 1..N
+      for (let i = 1; i <= nodeCount; i++) {
+        cols.push({ title: `Відхилення ${i}`, calc: true, groupStart: i === 1, render: r => fmtDiff(r[`dev${i}`]), raw: r => r[`dev${i}`] });
+      }
+
+      // Сегмент 1..N (закінчення завантаження)
+      for (let i = 1; i <= nodeCount; i++) {
+        cols.push({ title: `Сегмент ${i}`, groupStart: i === 1, render: r => fmtTime(r[`loadEnd${i}`]), raw: r => r[`loadEnd${i}`] });
+      }
+
+      // Простой 1..N
+      for (let i = 1; i <= nodeCount; i++) {
+        cols.push({ title: `Простой ${i}`, calc: true, groupStart: i === 1, render: r => fmtDiff(r[`idle${i}`]), raw: r => r[`idle${i}`] });
+      }
+
+      // Коментар диспетчера
+      cols.push(
+        { title: 'Коментар диспетчера', groupStart: true, render: r => r.note || '—', raw: r => r.note }
+      );
+
+      return cols;
+    }
+
+    function renderTable() {
+      const rows = getFilteredRoutes();
+      const nodeCount = getActiveNodeCount();
+      const cols = buildDynamicColumns(nodeCount);
+
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+
+      thead.innerHTML = `<tr>${cols.map(c =>
+        `<th class="${c.calc ? 'calc-col' : ''} ${c.groupStart ? 'seg-group' : ''}">${c.title}</th>`
+      ).join('')}</tr>`;
+
+      // Обновление KPI
+      document.getElementById('kpiCount').innerText = rows.length;
+      const sumW = rows.reduce((acc, r) => acc + (r.totalWeight || 0), 0);
+      document.getElementById('kpiWeight').innerText = Math.round(sumW).toLocaleString('uk-UA');
+
+      const validLoads = rows.filter(r => r.loadPct > 0);
+      const avgLoad = validLoads.length ? (validLoads.reduce((a, r) => a + r.loadPct, 0) / validLoads.length).toFixed(1) : 0;
+      document.getElementById('kpiLoadPct').innerText = `${avgLoad}%`;
+
+      const sumKm = rows.reduce((acc, r) => acc + (r.mileage || 0), 0);
+      document.getElementById('kpiMileage').innerText = Math.round(sumKm).toLocaleString('uk-UA');
+
+      const lateCnt = rows.filter(r => r.dev1 !== null && r.dev1 > 0).length;
+      document.getElementById('kpiLateCount').innerText = lateCnt;
+
+      const validIdles = rows.filter(r => r.idle1 !== null && r.idle1 >= 0);
+      const avgIdle = validIdles.length ? Math.round(validIdles.reduce((a, r) => a + r.idle1, 0) / validIdles.length) : 0;
+      document.getElementById('kpiAvgIdle').innerText = `${avgIdle} хв`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding: 25px; color: var(--text-muted);">Немає даних для відображення</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr class="data-row" onclick="openRouteDetails(${idx})">
+          ${cols.map(c => `<td class="${c.groupStart ? 'seg-group' : ''}">${c.render(r)}</td>`).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function openRouteDetails(filteredIdx) {
+      const r = getFilteredRoutes()[filteredIdx];
+      if (!r) return;
+
+      document.getElementById('modalTitle').innerText = `Рейс ${r.number} (${r.route || ''}) — ${r.status}`;
+
+      const segHtml = (r.segments || []).map(s => `
+        <tr>
+          <td><b>${s.segment}</b></td>
+          <td>${s.originCode} (${s.originCity}) → ${s.destinationCode} (${s.destinationCity})</td>
+          <td>${fmtTime(s.scheduledDeparture)}</td>
+          <td>${fmtTime(s.actualDeparture)}</td>
+          <td>${fmtTime(s.scheduledArrival)}</td>
+          <td>${fmtTime(s.actualArrival)}</td>
+          <td>${s.mileage} км</td>
+        </tr>
+      `).join('');
+
+      const scanHtml = (r.scans || []).map(sc => `
+        <tr>
+          <td>${sc.segmentSequence}</td>
+          <td><b>${sc.scanNumber}</b></td>
+          <td>${sc.whCreat} → ${sc.whRec}</td>
+          <td>${fmtTime(sc.dateTime)}</td>
+          <td>${fmtTime(sc.dateTimeEnd)}</td>
+          <td>${sc.weight ?? 0} кг</td>
+          <td>${sc.amount ?? 0}</td>
+          <td>${sc.containerBarcode || '—'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('modalContent').innerHTML = `
+        <div>
+          <div class="sub-title">Сегменти рейсу (${r.segments.length})</div>
+          <table>
+            <thead>
+              <tr>
+                <th>№</th><th>Напрямок</th><th>Гр. виїзду</th><th>Факт виїзду</th><th>Гр. приїзду</th><th>Факт приїзду</th><th>Пробіг</th>
+              </tr>
+            </thead>
+            <tbody>${segHtml || '<tr><td colspan="7">Немає даних</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div>
+          <div class="sub-title">Відомості завантаження (${r.scans.length})</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Сегм.</th><th>№ Відомості</th><th>Склад Відпр. → Отрим.</th><th>Створено</th><th>Закінчення завант.</th><th>Вага</th><th>ШК</th><th>BDF</th>
+              </tr>
+            </thead>
+            <tbody>${scanHtml || '<tr><td colspan="8">Відомості відсутні</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('detailModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    function exportCSV() {
+      const rows = getFilteredRoutes();
+      if (!rows.length) {
+        alert('Немає даних для експорту');
+        return;
+      }
+
+      const cols = buildDynamicColumns(getActiveNodeCount());
+      const csvLines = [cols.map(c => c.title).join(';')];
+
+      rows.forEach(r => {
+        const line = cols.map(c => `"${String(c.raw(r) ?? '').replace(/"/g, '""')}"`);
+        csvLines.push(line.join(';'));
+      });
+
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `routes_efficiency_${document.getElementById('dateFrom').value}.csv`;
+      link.click();
+    }
+  </script>
+</body>
+</html>
