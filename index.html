@@ -626,7 +626,18 @@
       <button class="btn btn-primary" onclick="fetchRoutes()">Отримати з DWH</button>
 
       <div style="width: 1px; height: 28px; background: var(--border); margin: 0 2px;"></div>
+      <div style="width: 1px; height: 28px; background: var(--border); margin: 0 2px;"></div>
 
+    <!-- Загрузка из Excel файлов (можна обрати декілька файлів через Ctrl або Shift) -->
+      <div class="form-group" style="min-width: 155px;">
+        <label style="color: var(--accent-orange);">Файли Рейси (.xlsx):</label>
+        <input type="file" id="excelRoutesFile" accept=".xlsx" multiple style="padding: 3px 5px; font-size: 0.7rem;">
+      </div>
+      <div class="form-group" style="min-width: 155px;">
+        <label style="color: var(--accent-orange);">Файли Відомості (.xlsx):</label>
+        <input type="file" id="excelScansFile" accept=".xlsx" multiple style="padding: 3px 5px; font-size: 0.7rem;">
+      </div>
+      <button class="btn" style="background: var(--accent-orange); color: #0f172a;" onclick="uploadExcelFiles()">📂 Завантажити файли</button>
       <!-- Локальные срезы и настройка узлов -->
       <div class="form-group">
         <label>Статус рейсу:</label>
@@ -654,6 +665,13 @@
           <input type="number" id="nodeCountInput" value="5" min="2" max="12" onchange="renderTable()">
           <button type="button" onclick="changeNodeCount(1)">+</button>
         </div>
+      </div>
+      <div class="form-group" style="min-width: 135px;">
+        <label style="color: var(--accent);">Дати ММ:</label>
+        <label style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; background: var(--bg-body); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; text-transform: none; font-size: 0.76rem; color: var(--text-main);">
+          <input type="checkbox" id="logisticTimeToggle" onchange="renderTable()" style="width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer;">
+          <span>Логістична доба</span>
+        </label>
       </div>
     </div>
   </div>
@@ -782,9 +800,9 @@
     }
 
     function getDisplayCellValue(col, row) {
-      const raw = col.raw(row);
-      if (raw === null || raw === undefined || raw === '') return '(Порожньо)';
-      return String(raw);
+      const val = col.tableVal ? col.tableVal(row) : col.raw(row);
+      if (val === null || val === undefined || val === '') return '(Порожньо)';
+      return String(val);
     }
 
     function openExcelFilterMenu(event, colKey) {
@@ -922,7 +940,7 @@
       const q = filterObj.text;
       if (!q) return true;
 
-      const valToTest = col.sortVal ? col.sortVal(row) : col.raw(row);
+      const valToTest = col.sortVal ? col.sortVal(row) : (col.tableVal ? col.tableVal(row) : col.raw(row));
       if (valToTest === null || valToTest === undefined || valToTest === '') return false;
 
       if (col.num && typeof valToTest === 'number') {
@@ -962,7 +980,55 @@
       const inp = document.getElementById('nodeCountInput');
       return Math.min(12, Math.max(2, parseInt(inp.value, 10) || 5));
     }
+async function uploadExcelFiles() {
+      const routesInput = document.getElementById('excelRoutesFile');
+      const scansInput = document.getElementById('excelScansFile');
+      const statusMsg = document.getElementById('statusMsg');
 
+      if (!routesInput.files || routesInput.files.length === 0) {
+        alert('Оберіть хоча б один файл з рейсами (.xlsx)');
+        return;
+      }
+
+      const formData = new FormData();
+      for (const file of routesInput.files) {
+        formData.append('routes_file', file);
+      }
+      if (scansInput.files && scansInput.files.length > 0) {
+        for (const file of scansInput.files) {
+          formData.append('scans_file', file);
+        }
+      }
+
+      const totalFilesCount = routesInput.files.length + (scansInput.files ? scansInput.files.length : 0);
+      statusMsg.innerText = `Обробка Excel файлів (${totalFilesCount} шт.)...`;
+      statusMsg.style.color = '#f59e0b';
+
+      try {
+        const res = await fetch('http://127.0.0.1:5000/api/upload_excel', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Помилка обробки файлів');
+
+        allRoutes = data.routes || [];
+        columnFilters = {};
+        sortState = { key: null, dir: null };
+
+        if (data.maxSegments) {
+          document.getElementById('nodeCountInput').value = Math.min(12, Math.max(2, data.maxSegments));
+        }
+
+        renderTable();
+
+        statusMsg.innerText = `Завантажено з ${totalFilesCount} файлів: ${allRoutes.length} рейсів (макс. вузлів: ${data.maxSegments || 2})`;
+        statusMsg.style.color = '#4ade80';
+      } catch (err) {
+        statusMsg.innerText = 'Помилка: ' + err.message;
+        statusMsg.style.color = '#ef4444';
+      }
+    }
     async function fetchRoutes() {
       const dateType = document.getElementById('dateType').value;
       const dateFrom = document.getElementById('dateFrom').value;
@@ -1036,8 +1102,8 @@
         if (col) {
           const mult = sortState.dir === 'asc' ? 1 : -1;
           result = [...result].sort((a, b) => {
-            const va = col.sortVal ? col.sortVal(a) : col.raw(a);
-            const vb = col.sortVal ? col.sortVal(b) : col.raw(b);
+            const va = col.sortVal ? col.sortVal(a) : (col.tableVal ? col.tableVal(a) : col.raw(a));
+            const vb = col.sortVal ? col.sortVal(b) : (col.tableVal ? col.tableVal(b) : col.raw(b));
 
             if (va === null || va === undefined || va === '') return 1;
             if (vb === null || vb === undefined || vb === '') return -1;
@@ -1052,12 +1118,41 @@
 
       return result;
     }
+    
+    function isLogisticViewEnabled() {
+      const cb = document.getElementById('logisticTimeToggle');
+      return cb ? cb.checked : true;
+    }
 
-    function fmtTime(dtStr) {
+    // Возвращает строку YYYY-MM-DD HH:MM:SS с учётом чекбокса "Логістична доба" (только для міжгорода)
+    function toDisplayDtStr(dtStr, row) {
+      if (!dtStr || dtStr.startsWith('1900-01-01')) return dtStr;
+      if (!isLogisticViewEnabled()) return dtStr;
+
+      const isIntercity = row && (row.isIntercity || row.deliveryTypeId === 2 || row.deliveryType === 'Міжрегіональна');
+      if (!isIntercity) return dtStr;
+
+      const hour = parseInt(dtStr.slice(11, 13), 10);
+      if (!isNaN(hour) && hour < 12) {
+        const yyyy = parseInt(dtStr.slice(0, 4), 10);
+        const mm = parseInt(dtStr.slice(5, 7), 10) - 1;
+        const dd = parseInt(dtStr.slice(8, 10), 10);
+        const d = new Date(Date.UTC(yyyy, mm, dd));
+        d.setUTCDate(d.getUTCDate() - 1);
+
+        const newY = d.getUTCFullYear();
+        const newM = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const newD = String(d.getUTCDate()).padStart(2, '0');
+        return `${newY}-${newM}-${newD}${dtStr.slice(10)}`;
+      }
+      return dtStr;
+    }
+    function fmtTime(dtStr, row = null) {
       if (!dtStr || dtStr.startsWith('1900-01-01')) return '—';
-      const mm = dtStr.slice(5, 7);
-      const dd = dtStr.slice(8, 10);
-      const hhmm = dtStr.slice(11, 16);
+      const target = row ? toDisplayDtStr(dtStr, row) : dtStr;
+      const mm = target.slice(5, 7);
+      const dd = target.slice(8, 10);
+      const hhmm = target.slice(11, 16);
       return `${dd}.${mm} ${hhmm}`;
     }
 
@@ -1106,10 +1201,24 @@
         { key: 'isDeadline', title: 'Дедлайн', render: r => r.isDeadline || '—', raw: r => r.isDeadline }
       ];
 
+      // Графік виїзду 1..N та Факт виїзду 1..N
       for (let i = 1; i <= nodeCount; i++) {
         cols.push(
-          { key: `schedDep${i}`, title: `Графік виїзду ${i}`, groupStart: i === 1, render: r => fmtTime(r[`schedDep${i}`]), raw: r => r[`schedDep${i}`] },
-          { key: `actDep${i}`, title: `Факт виїзду ${i}`, render: r => fmtTime(r[`actDep${i}`]), raw: r => r[`actDep${i}`] }
+          {
+            key: `schedDep${i}`,
+            title: `Графік виїзду ${i}`,
+            groupStart: i === 1,
+            render: r => fmtTime(r[`schedDep${i}`], r),
+            tableVal: r => toDisplayDtStr(r[`schedDep${i}`], r),
+            raw: r => r[`schedDep${i}`]
+          },
+          {
+            key: `actDep${i}`,
+            title: `Факт виїзду ${i}`,
+            render: r => fmtTime(r[`actDep${i}`], r),
+            tableVal: r => toDisplayDtStr(r[`actDep${i}`], r),
+            raw: r => r[`actDep${i}`]
+          }
         );
       }
 
@@ -1144,8 +1253,16 @@
         });
       }
 
+      // Сегмент 1..N (закінчення завантаження)
       for (let i = 1; i <= nodeCount; i++) {
-        cols.push({ key: `loadEnd${i}`, title: `Сегмент ${i}`, groupStart: i === 1, render: r => fmtTime(r[`loadEnd${i}`]), raw: r => r[`loadEnd${i}`] });
+        cols.push({
+          key: `loadEnd${i}`,
+          title: `Сегмент ${i}`,
+          groupStart: i === 1,
+          render: r => fmtTime(r[`loadEnd${i}`], r),
+          tableVal: r => toDisplayDtStr(r[`loadEnd${i}`], r),
+          raw: r => r[`loadEnd${i}`]
+        });
       }
 
       for (let i = 1; i <= nodeCount; i++) {
@@ -1221,15 +1338,25 @@
         tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding: 25px; color: var(--text-muted);">Немає даних для відображення</td></tr>`;
         return;
       }
+      const MAX_RENDER_ROWS = 500;
+      const visibleRows = rows.slice(0, MAX_RENDER_ROWS);
 
-      tbody.innerHTML = rows.map((r, idx) => `
+      let bodyHtml = visibleRows.map((r, idx) => `
         <tr class="data-row" ondblclick="openRouteDetails(${idx})" title="Подвійний клік для перегляду деталей рейсу">
           ${cols.map(c => `<td class="${c.groupStart ? 'seg-group' : ''}">${c.render(r)}</td>`).join('')}
         </tr>
       `).join('');
+
+      if (rows.length > MAX_RENDER_ROWS) {
+        bodyHtml += `<tr><td colspan="${cols.length}" style="text-align:center; padding: 12px; color: var(--accent); background: #162032;">
+          Показано перші ${MAX_RENDER_ROWS} із ${rows.length} рейсів. Використовуйте фільтри колонок для уточнення або «Експорт в CSV» для вивантаження всіх рядків.
+        </td></tr>`;
+      }
+
+      tbody.innerHTML = bodyHtml;
     }
 
-    function openRouteDetails(filteredIdx) {
+function openRouteDetails(filteredIdx) {
       const r = getFilteredRoutes()[filteredIdx];
       if (!r) return;
 
@@ -1239,10 +1366,10 @@
         <tr>
           <td><b>${s.segment}</b></td>
           <td>${s.originCode} (${s.originCity}) → ${s.destinationCode} (${s.destinationCity})</td>
-          <td>${fmtTime(s.scheduledDeparture)}</td>
-          <td>${fmtTime(s.actualDeparture)}</td>
-          <td>${fmtTime(s.scheduledArrival)}</td>
-          <td>${fmtTime(s.actualArrival)}</td>
+          <td>${fmtTime(s.scheduledDeparture, r)}</td>
+          <td>${fmtTime(s.actualDeparture, r)}</td>
+          <td>${fmtTime(s.scheduledArrival, r)}</td>
+          <td>${fmtTime(s.actualArrival, r)}</td>
           <td>${s.mileage} км</td>
         </tr>
       `).join('');
@@ -1252,8 +1379,8 @@
           <td>${sc.segmentSequence}</td>
           <td><b>${sc.scanNumber}</b></td>
           <td>${sc.whCreat} → ${sc.whRec}</td>
-          <td>${fmtTime(sc.dateTime)}</td>
-          <td>${fmtTime(sc.dateTimeEnd)}</td>
+          <td>${fmtTime(sc.dateTime, r)}</td>
+          <td>${fmtTime(sc.dateTimeEnd, r)}</td>
           <td>${sc.weight ?? 0} кг</td>
           <td>${sc.amount ?? 0}</td>
         </tr>
