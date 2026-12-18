@@ -1055,7 +1055,10 @@
 
     function fmtTime(dtStr) {
       if (!dtStr || dtStr.startsWith('1900-01-01')) return '—';
-      return dtStr.slice(5, 16);
+      const mm = dtStr.slice(5, 7);
+      const dd = dtStr.slice(8, 10);
+      const hhmm = dtStr.slice(11, 16);
+      return `${dd}.${mm} ${hhmm}`;
     }
 
     function fmtDiff(val) {
