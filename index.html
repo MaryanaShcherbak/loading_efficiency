@@ -319,17 +319,269 @@
       margin-bottom: 6px;
       font-weight: 700;
     }
+
+    /* Сортировка и Excel-подобный фильтр в колонках */
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover {
+      background: #1e2d45;
+      color: var(--text-main);
+    }
+    .sort-icon {
+      font-size: 0.65rem;
+      margin-left: 4px;
+      color: var(--accent);
+    }
+
+    tr.filter-row th {
+      top: 28px;
+      padding: 3px 5px;
+      background: #111927;
+      z-index: 9;
+    }
+
+    .col-filter-btn {
+      width: 100%;
+      min-width: 65px;
+      height: 22px;
+      padding: 2px 6px;
+      font-size: 0.68rem;
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .col-filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    .col-filter-btn.active-filter {
+      border-color: var(--accent-green);
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--accent-green);
+      font-weight: 600;
+    }
+
+    .col-filter-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Всплывающее меню фильтра Excel */
+    .excel-dropdown {
+      display: none;
+      position: fixed;
+      width: 250px;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+      z-index: 2000;
+      padding: 8px;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .excel-dropdown input[type="text"] {
+      width: 100%;
+      height: 26px;
+      font-size: 0.74rem;
+      padding: 3px 7px;
+    }
+
+    .excel-hint {
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .excel-actions-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .excel-actions-top span {
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .excel-actions-top span:hover {
+      text-decoration: underline;
+    }
+
+    .excel-options-list {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 2px 0;
+    }
+
+    .excel-option-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      padding: 3px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .excel-option-item:hover {
+      background: #283548;
+    }
+
+    .excel-option-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .excel-option-text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .excel-option-count {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .excel-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .excel-footer button {
+      height: 24px;
+      padding: 0 10px;
+      font-size: 0.72rem;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    /* Кнопка помощи и модальное окно запуска сервера */
+    .btn-help {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--bg-body);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-help:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .instruction-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .instruction-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+    }
+
+    .github-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 12px;
+      background-color: #24292e;
+      color: #ffffff;
+      border: 1px solid #444c56;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.78rem;
+      transition: 0.2s;
+    }
+
+    .github-btn:hover {
+      background-color: #30363d;
+      border-color: var(--accent);
+    }
+
+    code.code-badge {
+      background: var(--bg-body);
+      color: var(--accent-green);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.78rem;
+    }
   </style>
 </head>
 <body>
 
   <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
   <div class="top-bar">
-    <div class="header-line">
+  <div class="header-line">
       <h1>Аналітика ефективності рейсів (TMS / DWH)</h1>
-      <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
         <span id="statusMsg" style="font-size: 0.75rem; color: var(--text-muted);">Оберіть параметри та натисніть «Отримати з DWH»</span>
+        <button class="btn" style="background: #334155; color: var(--text-main);" onclick="resetColumnFilters()">✖ Скинути фільтри</button>
         <button class="btn btn-export" onclick="exportCSV()">📥 Експорт в CSV</button>
+        <div style="width: 1px; height: 22px; background: var(--border); margin: 0 2px;"></div>
+        <span style="font-size: 0.68rem; color: var(--text-muted); text-align: right; line-height: 1.2;">
+          Перед початком роботи<br>запустіть сервер
+        </span>
+        <button class="btn-help" onclick="openHelpModal()" title="Інструкція з запуску">?</button>
       </div>
     </div>
 
@@ -430,7 +682,7 @@
     </div>
     <div class="kpi-card">
       <span class="kpi-title">Сер. простій після завант. (S1)</span>
-      <span class="kpi-val" id="kpiAvgIdle" style="color: var(--accent-orange);">0 хв</span>
+      <span class="kpi-val" id="kpiAvgIdle" style="color: var(--accent-orange);">00:00</span>
     </div>
   </div>
 
@@ -455,8 +707,239 @@
     </div>
   </div>
 
+  <!-- ВСПЛЫВАЮЩЕЕ МЕНЮ ФИЛЬТРА EXCEL -->
+  <div id="excelFilterMenu" class="excel-dropdown" onclick="event.stopPropagation()">
+    <input type="text" id="excelSearchInput" placeholder="Пошук або умова..." oninput="filterExcelChecklist()">
+    <div id="excelFilterHint" class="excel-hint"></div>
+    <div class="excel-actions-top">
+      <span onclick="toggleAllExcelCheckboxes(true)">Вибрати всі</span>
+      <span onclick="toggleAllExcelCheckboxes(false)">Зняти всі</span>
+    </div>
+    <div id="excelOptionsList" class="excel-options-list"></div>
+    <div class="excel-footer">
+      <button type="button" style="background:#334155; color:var(--text-main);" onclick="clearCurrentExcelFilter()">Очистити</button>
+      <button type="button" style="background:var(--accent); color:#0f172a;" onclick="applyCurrentExcelFilter()">OK</button>
+    </div>
+  </div>
+<!-- МОДАЛЬНОЕ ОКНО ИНСТРУКЦИИ ЗАПУСКА СЕРВЕРА -->
+  <div id="helpModal" class="modal-overlay" onclick="if(event.target === this) closeHelpModal()">
+    <div class="modal-box" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 style="color: var(--accent); font-size: 0.95rem;">Інструкція з запуску локального сервера</h3>
+        <span style="cursor:pointer; font-size:1.2rem; color:var(--text-muted);" onclick="closeHelpModal()">✖</span>
+      </div>
+      <div class="modal-body">
+        <div class="instruction-list">
+          <div class="instruction-step">
+            <span class="step-num">1</span>
+            <div>
+              Завантажте оновлену версію програми сервера з GitHub:
+              <br>
+              <!-- ВСТАВЬТЕ ВАШУ НОВУ ССЫЛКУ В href НИЖЕ -->
+              <a id="githubDownloadLink" href="https://github.com/MaryanaShcherbak/loading_efficiency/raw/refs/heads/main/app.exe" download class="github-btn">
+                <svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+                Завантажити app.exe
+              </a>
+            </div>
+          </div>
+          <div class="instruction-step">
+            <span class="step-num">2</span>
+            <div>
+              Запустіть завантажений файл <code class="code-badge">app.exe</code> та дочекайтеся повідомлення про запуск сервера на порту <code class="code-badge">5000</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   <script>
     let allRoutes = [];
+    let sortState = { key: null, dir: null }; // dir: 'asc' | 'desc' | null
+    // Формат columnFilters: { [colKey]: { text: string, selected: Set<string> | null } }
+    let columnFilters = {};
+    let activeFilterColKey = null;
+
+    function toggleSort(colKey) {
+      if (sortState.key !== colKey) {
+        sortState = { key: colKey, dir: 'asc' };
+      } else if (sortState.dir === 'asc') {
+        sortState.dir = 'desc';
+      } else {
+        sortState = { key: null, dir: null };
+      }
+      renderTable();
+    }
+
+    // Закрытие выпадающего меню при клике вне его
+    document.addEventListener('click', () => {
+      closeExcelFilterMenu();
+    });
+
+    function closeExcelFilterMenu() {
+      const menu = document.getElementById('excelFilterMenu');
+      if (menu) menu.style.display = 'none';
+      activeFilterColKey = null;
+    }
+
+    function getDisplayCellValue(col, row) {
+      const raw = col.raw(row);
+      if (raw === null || raw === undefined || raw === '') return '(Порожньо)';
+      return String(raw);
+    }
+
+    function openExcelFilterMenu(event, colKey) {
+      event.stopPropagation();
+      const menu = document.getElementById('excelFilterMenu');
+
+      // Повторный клик по той же кнопке закрывает меню
+      if (activeFilterColKey === colKey && menu.style.display === 'flex') {
+        closeExcelFilterMenu();
+        return;
+      }
+
+      activeFilterColKey = colKey;
+      const cols = buildDynamicColumns(getActiveNodeCount());
+      const col = cols.find(c => c.key === colKey);
+      if (!col) return;
+
+      // Собираем уникальные значения и их частоту по всем загруженным рейсам
+      const counts = new Map();
+      allRoutes.forEach(r => {
+        const label = getDisplayCellValue(col, r);
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+
+      const uniqueValues = Array.from(counts.keys()).sort((a, b) => {
+        if (a === '(Порожньо)') return 1;
+        if (b === '(Порожньо)') return -1;
+        return a.localeCompare(b, 'uk', { numeric: true });
+      });
+
+      const existing = columnFilters[colKey] || { text: '', selected: null };
+      const searchInput = document.getElementById('excelSearchInput');
+      searchInput.value = existing.text || '';
+
+      const hintEl = document.getElementById('excelFilterHint');
+      hintEl.innerText = col.num
+        ? 'Підказка: введіть текст або >30, <0, >=100, =0'
+        : 'Підказка: введіть частину тексту або оберіть зі списку';
+
+      const listEl = document.getElementById('excelOptionsList');
+      listEl.innerHTML = uniqueValues.map(val => {
+        const isChecked = existing.selected === null || existing.selected.has(val);
+        const safeVal = val.replace(/"/g, '&quot;');
+        return `
+          <label class="excel-option-item" data-val="${safeVal.toLowerCase()}">
+            <input type="checkbox" value="${safeVal}" ${isChecked ? 'checked' : ''}>
+            <span class="excel-option-text" title="${safeVal}">${val}</span>
+            <span class="excel-option-count">(${counts.get(val)})</span>
+          </label>
+        `;
+      }).join('');
+
+      // Позиционируем меню прямо под нажатой кнопкой
+      const rect = event.currentTarget.getBoundingClientRect();
+      menu.style.display = 'flex';
+      const leftPos = Math.min(rect.left, window.innerWidth - 265);
+      menu.style.left = `${Math.max(8, leftPos)}px`;
+      menu.style.top = `${rect.bottom + 4}px`;
+
+      filterExcelChecklist();
+      searchInput.focus();
+    }
+
+    function filterExcelChecklist() {
+      const q = document.getElementById('excelSearchInput').value.trim().toLowerCase();
+      const isOperator = /^(>=|<=|>|<|=)\s*-?\d/.test(q);
+      const items = document.querySelectorAll('#excelOptionsList .excel-option-item');
+
+      items.forEach(item => {
+        if (!q || isOperator) {
+          item.style.display = 'flex';
+        } else {
+          const val = item.getAttribute('data-val') || '';
+          item.style.display = val.includes(q) ? 'flex' : 'none';
+        }
+      });
+    }
+
+    function toggleAllExcelCheckboxes(checked) {
+      const items = document.querySelectorAll('#excelOptionsList .excel-option-item');
+      items.forEach(item => {
+        if (item.style.display !== 'none') {
+          const cb = item.querySelector('input[type="checkbox"]');
+          if (cb) cb.checked = checked;
+        }
+      });
+    }
+
+    function applyCurrentExcelFilter() {
+      if (!activeFilterColKey) return;
+      const text = document.getElementById('excelSearchInput').value.trim();
+      const allCbs = Array.from(document.querySelectorAll('#excelOptionsList input[type="checkbox"]'));
+      const checkedCbs = allCbs.filter(cb => cb.checked);
+
+      // Если выбраны все чекбоксы и нет текстового условия — фильтр для колонки не нужен
+      if (!text && checkedCbs.length === allCbs.length) {
+        delete columnFilters[activeFilterColKey];
+      } else {
+        const selectedSet = (checkedCbs.length === allCbs.length)
+          ? null
+          : new Set(checkedCbs.map(cb => cb.value));
+        columnFilters[activeFilterColKey] = { text, selected: selectedSet };
+      }
+
+      closeExcelFilterMenu();
+      renderTable();
+    }
+
+    function clearCurrentExcelFilter() {
+      if (!activeFilterColKey) return;
+      delete columnFilters[activeFilterColKey];
+      closeExcelFilterMenu();
+      renderTable();
+    }
+
+    function resetColumnFilters() {
+      columnFilters = {};
+      sortState = { key: null, dir: null };
+      document.getElementById('filterStatus').value = '';
+      document.getElementById('filterDelay').value = '';
+      closeExcelFilterMenu();
+      renderTable();
+    }
+
+    function matchSingleColumn(col, row, filterObj) {
+      if (!filterObj) return true;
+
+      // 1. Проверка выбранных чекбоксов
+      if (filterObj.selected !== null) {
+        const label = getDisplayCellValue(col, row);
+        if (!filterObj.selected.has(label)) return false;
+      }
+
+      // 2. Проверка текстового поиска или числового оператора (>0, <15 и т.д.)
+      const q = filterObj.text;
+      if (!q) return true;
+
+      const valToTest = col.sortVal ? col.sortVal(row) : col.raw(row);
+      if (valToTest === null || valToTest === undefined || valToTest === '') return false;
+
+      if (col.num && typeof valToTest === 'number') {
+        const matchOp = q.match(/^(>=|<=|>|<|=)\s*(-?\d+(?:[.,]\d+)?)$/);
+        if (matchOp) {
+          const op = matchOp[1];
+          const target = parseFloat(matchOp[2].replace(',', '.'));
+          if (op === '>') return valToTest > target;
+          if (op === '<') return valToTest < target;
+          if (op === '>=') return valToTest >= target;
+          if (op === '<=') return valToTest <= target;
+          if (op === '=') return valToTest === target;
+        }
+      }
+
+      return String(valToTest).toLowerCase().includes(q.toLowerCase());
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       const yesterday = new Date();
@@ -530,13 +1013,44 @@
     function getFilteredRoutes() {
       const st = document.getElementById('filterStatus').value;
       const delay = document.getElementById('filterDelay').value;
+      const cols = buildDynamicColumns(getActiveNodeCount());
+      const colMap = Object.fromEntries(cols.map(c => [c.key, c]));
 
-      return allRoutes.filter(r => {
+      let result = allRoutes.filter(r => {
         if (st && r.status !== st) return false;
         if (delay === 'late' && !(r.dev1 !== null && r.dev1 > 0)) return false;
         if (delay === 'ontime' && !(r.dev1 !== null && r.dev1 <= 0)) return false;
+
+        // Проверка всех колоночных фильтров
+        for (const [key, filterObj] of Object.entries(columnFilters)) {
+          const col = colMap[key];
+          if (!col) continue;
+          if (!matchSingleColumn(col, r, filterObj)) return false;
+        }
         return true;
       });
+
+      // Сортировка
+      if (sortState.key && sortState.dir) {
+        const col = colMap[sortState.key];
+        if (col) {
+          const mult = sortState.dir === 'asc' ? 1 : -1;
+          result = [...result].sort((a, b) => {
+            const va = col.sortVal ? col.sortVal(a) : col.raw(a);
+            const vb = col.sortVal ? col.sortVal(b) : col.raw(b);
+
+            if (va === null || va === undefined || va === '') return 1;
+            if (vb === null || vb === undefined || vb === '') return -1;
+
+            if (typeof va === 'number' && typeof vb === 'number') {
+              return (va - vb) * mult;
+            }
+            return String(va).localeCompare(String(vb), 'uk', { numeric: true }) * mult;
+          });
+        }
+      }
+
+      return result;
     }
 
     function fmtTime(dtStr) {
@@ -546,9 +1060,21 @@
 
     function fmtDiff(val) {
       if (val === null || val === undefined) return '—';
-      if (val > 0) return `<span class="val-late">+${val}</span>`;
-      if (val < 0) return `<span class="val-early">${val}</span>`;
-      return `<span>0</span>`;
+      const formatted = formatMinutesHHMM(val, true);
+      if (val > 0) return `<span class="val-late">${formatted}</span>`;
+      if (val < 0) return `<span class="val-early">${formatted}</span>`;
+      return `<span>00:00</span>`;
+    }
+
+    function formatMinutesHHMM(val, showPlus = false) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      const sign = val < 0 ? '-' : (val > 0 && showPlus ? '+' : '');
+      const absMins = Math.abs(Math.round(val));
+      const hours = Math.floor(absMins / 60);
+      const mins = absMins % 60;
+      const hh = String(hours).padStart(2, '0');
+      const mm = String(mins).padStart(2, '0');
+      return `${sign}${hh}:${mm}`;
     }
 
     function getStatusBadge(st) {
@@ -565,69 +1091,71 @@
     // Порядок колонок строго по листу "Аркуш2" (без пустой колонки "Коментар до графіку")
     function buildDynamicColumns(nodeCount) {
       const cols = [
-        { title: 'Тип доставки', render: r => r.deliveryType || '—', raw: r => r.deliveryType },
-        { title: 'Регіон виїзду', calc: true, render: r => r.originFRD, raw: r => r.originFRD },
-        { title: 'Місто виїзду', calc: true, render: r => r.originCity, raw: r => r.originCity },
-        { title: 'Місто приїзду', calc: true, render: r => r.destinationCity, raw: r => r.destinationCity },
-        { title: 'Рейс', render: r => `<b>${r.number}</b>`, raw: r => r.number },
-        { title: 'Графік', render: r => r.routeScheduleCode || '—', raw: r => r.routeScheduleCode },
-        { title: 'Статус рейсу', calc: true, render: r => getStatusBadge(r.status), raw: r => r.status },
-        { title: 'Причина створення', render: r => r.creationReason || '—', raw: r => r.creationReason },
-        { title: 'Маршрут', render: r => r.route || '—', raw: r => r.route },
-        { title: 'Дедлайн', render: r => r.isDeadline || '—', raw: r => r.isDeadline }
+        { key: 'deliveryType', title: 'Тип доставки', render: r => r.deliveryType || '—', raw: r => r.deliveryType },
+        { key: 'originFRD', title: 'Регіон виїзду', calc: true, render: r => r.originFRD, raw: r => r.originFRD },
+        { key: 'originCity', title: 'Місто виїзду', calc: true, render: r => r.originCity, raw: r => r.originCity },
+        { key: 'destinationCity', title: 'Місто приїзду', calc: true, render: r => r.destinationCity, raw: r => r.destinationCity },
+        { key: 'number', title: 'Рейс', render: r => `<b>${r.number}</b>`, raw: r => r.number },
+        { key: 'routeScheduleCode', title: 'Графік', render: r => r.routeScheduleCode || '—', raw: r => r.routeScheduleCode },
+        { key: 'status', title: 'Статус рейсу', calc: true, render: r => getStatusBadge(r.status), raw: r => r.status },
+        { key: 'creationReason', title: 'Причина створення', render: r => r.creationReason || '—', raw: r => r.creationReason },
+        { key: 'route', title: 'Маршрут', render: r => r.route || '—', raw: r => r.route },
+        { key: 'isDeadline', title: 'Дедлайн', render: r => r.isDeadline || '—', raw: r => r.isDeadline }
       ];
 
-      // Графік виїзду 1..N та Факт виїзду 1..N
       for (let i = 1; i <= nodeCount; i++) {
         cols.push(
-          { title: `Графік виїзду ${i}`, groupStart: i === 1, render: r => fmtTime(r[`schedDep${i}`]), raw: r => r[`schedDep${i}`] },
-          { title: `Факт виїзду ${i}`, render: r => fmtTime(r[`actDep${i}`]), raw: r => r[`actDep${i}`] }
+          { key: `schedDep${i}`, title: `Графік виїзду ${i}`, groupStart: i === 1, render: r => fmtTime(r[`schedDep${i}`]), raw: r => r[`schedDep${i}`] },
+          { key: `actDep${i}`, title: `Факт виїзду ${i}`, render: r => fmtTime(r[`actDep${i}`]), raw: r => r[`actDep${i}`] }
         );
       }
 
-      // Вага загальна
-      cols.push({ title: 'Вага', calc: true, groupStart: true, render: r => `<b>${r.totalWeight}</b>`, raw: r => r.totalWeight });
+      cols.push({ key: 'totalWeight', title: 'Вага', num: true, calc: true, groupStart: true, render: r => `<b>${r.totalWeight}</b>`, raw: r => r.totalWeight });
 
-      // Вага 1..N
       for (let i = 1; i <= nodeCount; i++) {
-        cols.push({ title: `Вага ${i}`, calc: true, render: r => r[`weight${i}`] ?? '—', raw: r => r[`weight${i}`] });
+        cols.push({ key: `weight${i}`, title: `Вага ${i}`, num: true, calc: true, render: r => r[`weight${i}`] ?? '—', raw: r => r[`weight${i}`] });
       }
 
-      // ТЗ, Наряд, Відомості, DAX, Найм, Партнер, %, Місткість, Км, Типи
       cols.push(
-        { title: 'Тип ТЗ План', groupStart: true, render: r => r.scheduledVehicleType || '—', raw: r => r.scheduledVehicleType },
-        { title: 'Тип ТЗ Факт', render: r => r.actualVehicleType || '—', raw: r => r.actualVehicleType },
-        { title: 'Наряд', render: r => r.routeScheduleNote || '—', raw: r => r.routeScheduleNote },
-        { title: 'Відомості', render: r => `<span title="${r.scanNumbersStr}">${r.scansCount > 0 ? `${r.scansCount} шт.` : '—'}</span>`, raw: r => r.scanNumbersStr },
-        { title: 'Цифра DAX', render: r => r.routeScheduleNumber || '—', raw: r => r.routeScheduleNumber },
-        { title: 'Найм', render: r => r.isHiredCar || '—', raw: r => r.isHiredCar },
-        { title: 'Номер ТЗ', render: r => r.vehicle || '—', raw: r => r.vehicle },
-        { title: 'Партнер', render: r => r.partner || '—', raw: r => r.partner },
-        { title: '%', calc: true, render: r => `<span class="${r.loadPct < 50 ? 'val-warn' : ''}">${r.loadPct}%</span>`, raw: r => r.loadPct },
-        { title: 'Місткість', render: r => r.capacity || '—', raw: r => r.capacity },
-        { title: 'Км', calc: true, render: r => r.mileage, raw: r => r.mileage },
-        { title: 'Тип завантаження', render: r => r.loadingType || '—', raw: r => r.loadingType },
-        { title: 'Тип витрат', render: r => r.expenseType || '—', raw: r => r.expenseType }
+        { key: 'scheduledVehicleType', title: 'Тип ТЗ План', groupStart: true, render: r => r.scheduledVehicleType || '—', raw: r => r.scheduledVehicleType },
+        { key: 'actualVehicleType', title: 'Тип ТЗ Факт', render: r => r.actualVehicleType || '—', raw: r => r.actualVehicleType },
+        { key: 'routeScheduleNote', title: 'Наряд', render: r => r.routeScheduleNote || '—', raw: r => r.routeScheduleNote },
+        { key: 'scanNumbersStr', title: 'Відомості', render: r => `<span title="${r.scanNumbersStr}">${r.scansCount > 0 ? `${r.scansCount} шт.` : '—'}</span>`, raw: r => r.scanNumbersStr },
+        { key: 'routeScheduleNumber', title: 'Цифра DAX', render: r => r.routeScheduleNumber || '—', raw: r => r.routeScheduleNumber },
+        { key: 'isHiredCar', title: 'Найм', render: r => r.isHiredCar || '—', raw: r => r.isHiredCar },
+        { key: 'vehicle', title: 'Номер ТЗ', render: r => r.vehicle || '—', raw: r => r.vehicle },
+        { key: 'partner', title: 'Партнер', render: r => r.partner || '—', raw: r => r.partner },
+        { key: 'loadPct', title: '%', num: true, calc: true, render: r => `<span class="${r.loadPct < 50 ? 'val-warn' : ''}">${r.loadPct}%</span>`, raw: r => r.loadPct },
+        { key: 'capacity', title: 'Місткість', num: true, render: r => r.capacity || '—', raw: r => r.capacity },
+        { key: 'mileage', title: 'Км', num: true, calc: true, render: r => r.mileage, raw: r => r.mileage },
+        { key: 'loadingType', title: 'Тип завантаження', render: r => r.loadingType || '—', raw: r => r.loadingType },
+        { key: 'expenseType', title: 'Тип витрат', render: r => r.expenseType || '—', raw: r => r.expenseType }
       );
 
-      // Відхилення 1..N
       for (let i = 1; i <= nodeCount; i++) {
-        cols.push({ title: `Відхилення ${i}`, calc: true, groupStart: i === 1, render: r => fmtDiff(r[`dev${i}`]), raw: r => r[`dev${i}`] });
+        cols.push({
+          key: `dev${i}`, title: `Відхилення ${i}`, num: true, calc: true, groupStart: i === 1,
+          render: r => fmtDiff(r[`dev${i}`]),
+          sortVal: r => r[`dev${i}`],
+          raw: r => formatMinutesHHMM(r[`dev${i}`], true)
+        });
       }
 
-      // Сегмент 1..N (закінчення завантаження)
       for (let i = 1; i <= nodeCount; i++) {
-        cols.push({ title: `Сегмент ${i}`, groupStart: i === 1, render: r => fmtTime(r[`loadEnd${i}`]), raw: r => r[`loadEnd${i}`] });
+        cols.push({ key: `loadEnd${i}`, title: `Сегмент ${i}`, groupStart: i === 1, render: r => fmtTime(r[`loadEnd${i}`]), raw: r => r[`loadEnd${i}`] });
       }
 
-      // Простой 1..N
       for (let i = 1; i <= nodeCount; i++) {
-        cols.push({ title: `Простой ${i}`, calc: true, groupStart: i === 1, render: r => fmtDiff(r[`idle${i}`]), raw: r => r[`idle${i}`] });
+        cols.push({
+          key: `idle${i}`, title: `Простой ${i}`, num: true, calc: true, groupStart: i === 1,
+          render: r => fmtDiff(r[`idle${i}`]),
+          sortVal: r => r[`idle${i}`],
+          raw: r => formatMinutesHHMM(r[`idle${i}`], true)
+        });
       }
 
-      // Коментар диспетчера
       cols.push(
-        { title: 'Коментар диспетчера', groupStart: true, render: r => r.note || '—', raw: r => r.note }
+        { key: 'note', title: 'Коментар диспетчера', groupStart: true, render: r => r.note || '—', raw: r => r.note }
       );
 
       return cols;
@@ -641,9 +1169,31 @@
       const thead = document.getElementById('tableHead');
       const tbody = document.getElementById('tableBody');
 
-      thead.innerHTML = `<tr>${cols.map(c =>
-        `<th class="${c.calc ? 'calc-col' : ''} ${c.groupStart ? 'seg-group' : ''}">${c.title}</th>`
-      ).join('')}</tr>`;
+      const titlesHtml = cols.map(c => {
+        let arrow = '';
+        if (sortState.key === c.key) {
+          arrow = `<span class="sort-icon">${sortState.dir === 'asc' ? '▲' : '▼'}</span>`;
+        }
+        return `<th class="sortable ${c.calc ? 'calc-col' : ''} ${c.groupStart ? 'seg-group' : ''}" onclick="toggleSort('${c.key}')">${c.title}${arrow}</th>`;
+      }).join('');
+
+      const filtersHtml = cols.map(c => {
+        const f = columnFilters[c.key];
+        let btnText = 'Усі';
+        if (f) {
+          if (f.text && f.selected) btnText = `${f.text} (${f.selected.size})`;
+          else if (f.text) btnText = f.text;
+          else if (f.selected) btnText = `Обрано: ${f.selected.size}`;
+        }
+        return `<th class="${c.groupStart ? 'seg-group' : ''}">
+          <button type="button" class="col-filter-btn ${f ? 'active-filter' : ''}" onclick="openExcelFilterMenu(event, '${c.key}')">
+            <span class="col-filter-label">${btnText}</span>
+            <span>▾</span>
+          </button>
+        </th>`;
+      }).join('');
+
+      thead.innerHTML = `<tr>${titlesHtml}</tr><tr class="filter-row">${filtersHtml}</tr>`;
 
       // Обновление KPI
       document.getElementById('kpiCount').innerText = rows.length;
@@ -662,7 +1212,7 @@
 
       const validIdles = rows.filter(r => r.idle1 !== null && r.idle1 >= 0);
       const avgIdle = validIdles.length ? Math.round(validIdles.reduce((a, r) => a + r.idle1, 0) / validIdles.length) : 0;
-      document.getElementById('kpiAvgIdle').innerText = `${avgIdle} хв`;
+      document.getElementById('kpiAvgIdle').innerText = formatMinutesHHMM(avgIdle, false);
 
       if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding: 25px; color: var(--text-muted);">Немає даних для відображення</td></tr>`;
@@ -670,7 +1220,7 @@
       }
 
       tbody.innerHTML = rows.map((r, idx) => `
-        <tr class="data-row" onclick="openRouteDetails(${idx})">
+        <tr class="data-row" ondblclick="openRouteDetails(${idx})" title="Подвійний клік для перегляду деталей рейсу">
           ${cols.map(c => `<td class="${c.groupStart ? 'seg-group' : ''}">${c.render(r)}</td>`).join('')}
         </tr>
       `).join('');
@@ -703,7 +1253,6 @@
           <td>${fmtTime(sc.dateTimeEnd)}</td>
           <td>${sc.weight ?? 0} кг</td>
           <td>${sc.amount ?? 0}</td>
-          <td>${sc.containerBarcode || '—'}</td>
         </tr>
       `).join('');
 
@@ -724,10 +1273,10 @@
           <table>
             <thead>
               <tr>
-                <th>Сегм.</th><th>№ Відомості</th><th>Склад Відпр. → Отрим.</th><th>Створено</th><th>Закінчення завант.</th><th>Вага</th><th>ШК</th><th>BDF</th>
+                <th>Сегм.</th><th>№ Відомості</th><th>Склад Відпр. → Отрим.</th><th>Створено</th><th>Закінчення завант.</th><th>Вага</th><th>ШК</th>
               </tr>
             </thead>
-            <tbody>${scanHtml || '<tr><td colspan="8">Відомості відсутні</td></tr>'}</tbody>
+            <tbody>${scanHtml || '<tr><td colspan="7">Відомості відсутні</td></tr>'}</tbody>
           </table>
         </div>
       `;
@@ -738,7 +1287,13 @@
     function closeModal() {
       document.getElementById('detailModal').style.display = 'none';
     }
+    function openHelpModal() {
+      document.getElementById('helpModal').style.display = 'flex';
+    }
 
+    function closeHelpModal() {
+      document.getElementById('helpModal').style.display = 'none';
+    }
     function exportCSV() {
       const rows = getFilteredRoutes();
       if (!rows.length) {
