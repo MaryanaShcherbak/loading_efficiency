@@ -311,8 +311,12 @@ function openExcelFilterMenu(event, colKey) {
 
   const counts = new Map();
   allRoutes.forEach(r => {
-    const label = getDisplayCellValue(col, r);
-    counts.set(label, (counts.get(label) || 0) + 1);
+    const labels = col.filterValues
+      ? col.filterValues(r)
+      : [getDisplayCellValue(col, r)];
+    labels.forEach(label => {
+      counts.set(label, (counts.get(label) || 0) + 1);
+    });
   });
 
   const uniqueValues = Array.from(counts.keys()).sort((a, b) => {
@@ -474,14 +478,23 @@ function matchSingleColumn(col, row, filterObj) {
     if (!filterObj.colors.has(rowColor)) return false;
   }
   // ----------------------------------------------------
-
   if (filterObj.selected !== null && filterObj.selected !== undefined) {
-    const label = getDisplayCellValue(col, row);
-    if (!filterObj.selected.has(label)) return false;
+    if (col.filterValues) {
+      const labels = col.filterValues(row);
+      if (!labels.some(lbl => filterObj.selected.has(lbl))) return false;
+    } else {
+      const label = getDisplayCellValue(col, row);
+      if (!filterObj.selected.has(label)) return false;
+    }
   }
 
   const q = filterObj.text;
   if (!q) return true;
+
+  if (col.filterValues) {
+    const labels = col.filterValues(row);
+    return labels.some(lbl => String(lbl).toLowerCase().includes(q.toLowerCase()));
+  }
 
   const valToTest = col.sortVal ? col.sortVal(row) : (col.tableVal ? col.tableVal(row) : col.raw(row));
   if (valToTest === null || valToTest === undefined || valToTest === '') return false;
@@ -564,6 +577,7 @@ async function uploadExcelFiles() {
     if (!res.ok) throw new Error(data.error || 'Помилка обробки файлів');
 
     allRoutes = data.routes || [];
+    yellowRouteHistoryRef = null;
     applyCustomCitiesToRoutes(allRoutes);
     columnFilters = {};
     sortState = { key: null, dir: null };
@@ -613,6 +627,7 @@ async function fetchRoutes() {
     if (!res.ok) throw new Error(data.error || 'Помилка сервера');
 
     allRoutes = data.routes || [];
+    yellowRouteHistoryRef = null;
     applyCustomCitiesToRoutes(allRoutes);
     if (data.maxSegments) {
       document.getElementById('nodeCountInput').value = Math.min(12, Math.max(2, data.maxSegments));
@@ -739,6 +754,66 @@ function getStatusBadge(st) {
   };
   return `<span class="badge ${map[st] || 'st-planned'}">${st}</span>`;
 }
+let yellowRouteHistorySet = new Set();
+let yellowRouteHistoryRef = null;
+
+function getRouteEffectiveDay(r) {
+  const dtStr = r.s1ScheduledDeparture;
+  if (!dtStr || String(dtStr).startsWith('1900-01-01')) return null;
+
+  const s = String(dtStr).trim();
+  const yyyy = parseInt(s.slice(0, 4), 10);
+  const mm = parseInt(s.slice(5, 7), 10);
+  const dd = parseInt(s.slice(8, 10), 10);
+  if ([yyyy, mm, dd].some(Number.isNaN)) return null;
+
+  const d = new Date(Date.UTC(yyyy, mm - 1, dd));
+  const isIntercity = Boolean(
+    r.isIntercity || r.deliveryTypeId === 2 || r.deliveryType === 'Міжрегіональна'
+  );
+  const hour = parseInt(s.slice(11, 13), 10);
+
+  if (isIntercity && !Number.isNaN(hour) && hour < 12) {
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+
+  return d.toISOString().slice(0, 10);
+}
+
+function shiftIsoDay(dayStr, deltaDays) {
+  const [y, m, d] = dayStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+function ensureYellowHistoryIndex() {
+  if (yellowRouteHistoryRef === allRoutes) return;
+
+  const set = new Set();
+  for (const r of allRoutes) {
+    if (getRouteBgColor(r) !== 'yellow') continue;
+    const routeName = String(r.route || '').trim();
+    const day = getRouteEffectiveDay(r);
+    if (!routeName || !day) continue;
+    set.add(`${routeName}\u0000${day}`);
+  }
+
+  yellowRouteHistorySet = set;
+  yellowRouteHistoryRef = allRoutes;
+}
+
+function getRouteFontColor(r) {
+  if (getRouteBgColor(r) !== 'yellow') return null;
+
+  const routeName = String(r.route || '').trim();
+  const day = getRouteEffectiveDay(r);
+  if (!routeName || !day) return null;
+
+  ensureYellowHistoryIndex();
+  const prevWeekDay = shiftIsoDay(day, -7);
+  return yellowRouteHistorySet.has(`${routeName}\u0000${prevWeekDay}`) ? 'red' : null;
+}
 function getRouteBgColor(r) {
   const status = String(r.status || '').trim().toLowerCase();
   const isNotPlanned = String(r.planned || '').trim().toLowerCase() === 'ні';
@@ -766,10 +841,56 @@ function getRouteBgColor(r) {
 
   return null;
 }
+function getRouteDepartureRegions(r) {
+  const isIntercity = Boolean(
+    r.isIntercity || r.deliveryTypeId === 2 || r.deliveryType === 'Міжрегіональна'
+  );
+
+  // Для Регіональна, Локальна, Адресна — только первый регион
+  if (!isIntercity || !Array.isArray(r.segments) || r.segments.length === 0) {
+    const val = r.originFRD;
+    return [val && val !== '—' ? String(val).trim() : '(Порожньо)'];
+  }
+
+  // Для Міжрегіональна — собираем группы регионов подряд без дублей
+  const groups = [];
+  const pushRegion = (reg) => {
+    const clean = String(reg || '').trim();
+    if (!clean || clean === '—') return;
+    if (groups.length === 0 || groups[groups.length - 1] !== clean) {
+      groups.push(clean);
+    }
+  };
+
+  r.segments.forEach(s => {
+    pushRegion(s.originFRD);
+    pushRegion(s.destinationFRD);
+  });
+
+  if (groups.length === 0) {
+    const val = r.originFRD;
+    return [val && val !== '—' ? String(val).trim() : '(Порожньо)'];
+  }
+
+  // Отбрасываем последнюю группу (если групп больше одной)
+  if (groups.length > 1) {
+    groups.pop();
+  }
+
+  // Возвращаем уникальные регионы выезда (чтобы не дублировать счётчик в фильтре)
+  return Array.from(new Set(groups));
+}
 function buildDynamicColumns(nodeCount, includeHidden = false) {
   const cols = [
     { key: 'deliveryType', title: 'Тип доставки', render: r => r.deliveryType || '—', raw: r => r.deliveryType },
-    { key: 'originFRD', title: 'Регіон виїзду', calc: true, render: r => r.originFRD, raw: r => r.originFRD },
+    {
+      key: 'originFRD',
+      title: 'Регіон виїзду',
+      calc: true,
+      filterValues: r => getRouteDepartureRegions(r),
+      render: r => r.originFRD,
+      raw: r => r.originFRD
+    },
     { key: 'originCity', title: 'Місто виїзду', calc: true, render: r => r.originCity, raw: r => r.originCity },
     { key: 'destinationCity', title: 'Місто приїзду',calc: true,editableDest: true,render: r => r.destinationCity || '—', raw: r => r.destinationCity},
     { key: 'number', title: 'Рейс', render: r => `<b>${r.number}</b>`, raw: r => r.number },
@@ -780,6 +901,7 @@ function buildDynamicColumns(nodeCount, includeHidden = false) {
       key: 'route',
       title: 'Маршрут',
       cellBg: r => getRouteBgColor(r),
+      fontColor: r => getRouteFontColor(r),
       render: r => r.route || '—',
       raw: r => r.route
     },
@@ -873,7 +995,10 @@ function buildDynamicColumns(nodeCount, includeHidden = false) {
   }
 
   cols.push(
-    { key: 'note', title: 'Коментар диспетчера', groupStart: true, render: r => r.note || '—', raw: r => r.note }
+    { key: 'note', title: 'Коментар диспетчера', groupStart: true, render: r => r.note || '—', raw: r => r.note },
+    { key: 'containersStr', title: 'Контейнери', groupStart: true, render: r => r.containersStr || '—', raw: r => r.containersStr },
+    { key: 'containerTypesStr', title: 'Тип контейнера', render: r => r.containerTypesStr || '—', raw: r => r.containerTypesStr },
+    { key: 'bdfNumbersStr', title: 'Відомість БДФ', render: r => r.bdfNumbersStr || '—', raw: r => r.bdfNumbersStr }
   );
   return includeHidden ? cols : cols.filter(c => !hiddenColumns.has(c.key));
 }
@@ -1039,6 +1164,9 @@ function openRouteDetails(filteredIdx) {
       <td>${fmtTime(sc.dateTimeEnd, r)}</td>
       <td>${sc.weight ?? 0} кг</td>
       <td>${sc.amount ?? 0}</td>
+      <td>${sc.containers || '—'}</td>
+      <td>${sc.containerTypes || '—'}</td>
+      <td>${sc.bdfNumbers || '—'}</td>
     </tr>
   `).join('');
 
@@ -1059,10 +1187,10 @@ function openRouteDetails(filteredIdx) {
       <table>
         <thead>
           <tr>
-            <th>Сегм.</th><th>№ Відомості</th><th>Склад Відпр. → Отрим.</th><th>Створено</th><th>Закінчення завант.</th><th>Вага</th><th>ШК</th>
+            <th>Сегм.</th><th>№ Відомості</th><th>Склад Відпр. → Отрим.</th><th>Створено</th><th>Закінчення завант.</th><th>Вага</th><th>ШК</th><th>Контейнер</th><th>Тип контейнера</th><th>Відомість БДФ</th>
           </tr>
         </thead>
-        <tbody>${scanHtml || '<tr><td colspan="7">Відомості відсутні</td></tr>'}</tbody>
+        <tbody>${scanHtml || '<tr><td colspan="10">Відомості відсутні</td></tr>'}</tbody>
       </table>
     </div>
   `;
