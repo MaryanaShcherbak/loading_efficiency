@@ -26,6 +26,28 @@ function applyCustomCitiesToRoutes(routes) {
     }
   });
 }
+function applyAmountsToRoutes(routes) {
+  routes.forEach(r => {
+    let total = 0;
+    const bySeg = {};
+
+    (r.scans || []).forEach(sc => {
+      const amt = Number(sc.amount) || 0;
+      if (!amt) return;
+      total += amt;
+
+      const seq = parseInt(sc.segmentSequence, 10);
+      if (!isNaN(seq) && seq >= 1) {
+        bySeg[seq] = (bySeg[seq] || 0) + amt;
+      }
+    });
+
+    r.totalAmount = total > 0 ? total : null;
+    for (const [seq, val] of Object.entries(bySeg)) {
+      r[`amount${seq}`] = val;
+    }
+  });
+}
 window.addEventListener('DOMContentLoaded', () => {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
@@ -577,8 +599,10 @@ async function uploadExcelFiles() {
     if (!res.ok) throw new Error(data.error || 'Помилка обробки файлів');
 
     allRoutes = data.routes || [];
-    yellowRouteHistoryRef = null;
+    yellowDopkaHistoryRef = null;
+    remoteDopkaHistorySet = new Set();
     applyCustomCitiesToRoutes(allRoutes);
+    applyAmountsToRoutes(allRoutes);
     columnFilters = {};
     sortState = { key: null, dir: null };
 
@@ -587,7 +611,7 @@ async function uploadExcelFiles() {
     }
 
     renderTable();
-
+    checkPrevWeekDopkasInDwh();
     statusMsg.innerText = `Завантажено з ${totalFilesCount} файлів: ${allRoutes.length} рейсів (макс. вузлів: ${data.maxSegments || 2})`;
     statusMsg.style.color = '#4ade80';
   } catch (err) {
@@ -627,14 +651,16 @@ async function fetchRoutes() {
     if (!res.ok) throw new Error(data.error || 'Помилка сервера');
 
     allRoutes = data.routes || [];
-    yellowRouteHistoryRef = null;
+    yellowDopkaHistoryRef = null;
+    remoteDopkaHistorySet = new Set();
     applyCustomCitiesToRoutes(allRoutes);
+    applyAmountsToRoutes(allRoutes);
     if (data.maxSegments) {
       document.getElementById('nodeCountInput').value = Math.min(12, Math.max(2, data.maxSegments));
     }
 
     renderTable();
-
+    checkPrevWeekDopkasInDwh();
     statusMsg.innerText = `Завантажено рейсів: ${allRoutes.length} (макс. вузлів: ${data.maxSegments || 2})`;
     statusMsg.style.color = '#4ade80';
   } catch (err) {
@@ -754,14 +780,39 @@ function getStatusBadge(st) {
   };
   return `<span class="badge ${map[st] || 'st-planned'}">${st}</span>`;
 }
-let yellowRouteHistorySet = new Set();
-let yellowRouteHistoryRef = null;
+let yellowDopkaHistorySet = new Set();
+let yellowDopkaHistoryRef = null;
+let remoteDopkaHistorySet = new Set();
 
+function isDopkaReason(reasonStr) {
+  const reason = String(reasonStr || '').trim().toLowerCase();
+  return reason.includes('допка') || reason.includes('extra vehicle');
+}
+
+function isDopkaYellow(r) {
+  if (getRouteBgColor(r) !== 'yellow') return false;
+  return isDopkaReason(r.creationReason || r.reason);
+}
+function getRoutePrimaryDtStr(r) {
+  const candidates = [
+    r.s1ScheduledDeparture,
+    r.s2ScheduledDeparture,
+    Array.isArray(r.segments) && r.segments[0] ? r.segments[0].scheduledDeparture : null,
+    Array.isArray(r.segments) && r.segments[1] ? r.segments[1].scheduledDeparture : null
+  ];
+
+  for (const dt of candidates) {
+    const s = String(dt || '').trim();
+    if (s && s !== '—' && !s.startsWith('1900-01-01')) {
+      return s;
+    }
+  }
+  return null;
+}
 function getRouteEffectiveDay(r) {
-  const dtStr = r.s1ScheduledDeparture;
-  if (!dtStr || String(dtStr).startsWith('1900-01-01')) return null;
+  const s = getRoutePrimaryDtStr(r);
+  if (!s) return null;
 
-  const s = String(dtStr).trim();
   const yyyy = parseInt(s.slice(0, 4), 10);
   const mm = parseInt(s.slice(5, 7), 10);
   const dd = parseInt(s.slice(8, 10), 10);
@@ -779,6 +830,12 @@ function getRouteEffectiveDay(r) {
 
   return d.toISOString().slice(0, 10);
 }
+function getRouteTimeHHMM(r) {
+  const s = getRoutePrimaryDtStr(r);
+  if (!s) return null;
+  const match = s.match(/(\d{2}:\d{2})/);
+  return match ? match[1] : null;
+}
 
 function shiftIsoDay(dayStr, deltaDays) {
   const [y, m, d] = dayStr.split('-').map(Number);
@@ -787,32 +844,101 @@ function shiftIsoDay(dayStr, deltaDays) {
   return dt.toISOString().slice(0, 10);
 }
 
+function buildDopkaKey(originCity, destinationCity, hhmm, day) {
+  return `${originCity.toLowerCase()}\u0000${destinationCity.toLowerCase()}\u0000${hhmm}\u0000${day}`;
+}
+
 function ensureYellowHistoryIndex() {
-  if (yellowRouteHistoryRef === allRoutes) return;
+  if (yellowDopkaHistoryRef === allRoutes) return;
 
   const set = new Set();
   for (const r of allRoutes) {
-    if (getRouteBgColor(r) !== 'yellow') continue;
-    const routeName = String(r.route || '').trim();
+    if (!isDopkaYellow(r)) continue;
+
+    const orig = String(r.originCity || '').trim();
+    const dest = String(r.destinationCity || '').trim();
+    const hhmm = getRouteTimeHHMM(r);
     const day = getRouteEffectiveDay(r);
-    if (!routeName || !day) continue;
-    set.add(`${routeName}\u0000${day}`);
+
+    if (!orig || !dest || !hhmm || !day) continue;
+    set.add(buildDopkaKey(orig, dest, hhmm, day));
   }
 
-  yellowRouteHistorySet = set;
-  yellowRouteHistoryRef = allRoutes;
+  yellowDopkaHistorySet = set;
+  yellowDopkaHistoryRef = allRoutes;
 }
 
 function getRouteFontColor(r) {
-  if (getRouteBgColor(r) !== 'yellow') return null;
+  if (!isDopkaYellow(r)) return null;
 
-  const routeName = String(r.route || '').trim();
+  const orig = String(r.originCity || '').trim();
+  const dest = String(r.destinationCity || '').trim();
+  const hhmm = getRouteTimeHHMM(r);
   const day = getRouteEffectiveDay(r);
-  if (!routeName || !day) return null;
+
+  if (!orig || !dest || !hhmm || !day) return null;
 
   ensureYellowHistoryIndex();
   const prevWeekDay = shiftIsoDay(day, -7);
-  return yellowRouteHistorySet.has(`${routeName}\u0000${prevWeekDay}`) ? 'red' : null;
+  const key = buildDopkaKey(orig, dest, hhmm, prevWeekDay);
+  return (yellowDopkaHistorySet.has(key) || remoteDopkaHistorySet.has(key)) ? 'red' : null;
+}
+async function checkPrevWeekDopkasInDwh() {
+  const routesSnapshot = allRoutes;
+  if (!routesSnapshot || routesSnapshot.length === 0) return;
+
+  // Ищем только те жёлтые допки, которые ещё НЕ покрашены в красный
+  const prevDays = [];
+  for (const r of routesSnapshot) {
+    if (!isDopkaYellow(r)) continue;
+    if (getRouteFontColor(r) === 'red') continue;
+
+    const day = getRouteEffectiveDay(r);
+    if (day) prevDays.push(shiftIsoDay(day, -7));
+  }
+
+  if (prevDays.length === 0) return;
+
+  prevDays.sort();
+  const minPrevDay = prevDays[0];
+  const maxPrevDay = prevDays[prevDays.length - 1];
+
+  try {
+    const res = await fetch('http://127.0.0.1:5000/api/check_prev_dopkas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date_from: minPrevDay, date_to: maxPrevDay })
+    });
+    if (!res.ok) return;
+
+    const data = await res.json();
+    // Если пользователь уже успел загрузить другие данные — выходим
+    if (allRoutes !== routesSnapshot) return;
+
+    const dopkas = data.dopkas || [];
+    let added = 0;
+
+    for (const d of dopkas) {
+      const orig = String(d.originCity || '').trim();
+      const dest = String(d.destinationCity || '').trim();
+      const hhmm = getRouteTimeHHMM(d);
+      const day = getRouteEffectiveDay(d);
+      if (!orig || !dest || !hhmm || !day) continue;
+
+      const key = buildDopkaKey(orig, dest, hhmm, day);
+      if (!remoteDopkaHistorySet.has(key)) {
+        remoteDopkaHistorySet.add(key);
+        added++;
+      }
+    }
+
+    if (added > 0) {
+      renderTable();
+    }
+  } catch (err) {
+    // Тихо пропускаем, если нет подключения к DWH (например, работа с Excel без VPN)
+    console.warn('Перевірка допок минулого тижня в DWH пропущена:', err.message);
+  }
 }
 function getRouteBgColor(r) {
   const status = String(r.status || '').trim().toLowerCase();
@@ -824,18 +950,24 @@ function getRouteBgColor(r) {
     return 'red';
   }
 
-  // 2. Зелёный: Причина створення содержит 'довозне авто'
-  if (reason.includes('довозне авто')) {
+  // 2. Зелёный: Неплановый + Причина створення содержит 'довозне авто'
+  if (isNotPlanned && reason.includes('довозне авто')) {
     return 'green';
   }
 
-  // 3. Оранжевый (Модифікація графіку): Не плановый + Причина створення содержит 'Schedule' или 'заміщення'
-  if (isNotPlanned && (reason.includes('schedule') || reason.includes('заміщення'))) {
+  // 3. Оранжевый (Модифікація графіку): Неплановый + Перецеп / заміщення / Перегруз / Schedule
+  if (
+    isNotPlanned &&
+    (reason.includes('schedule') ||
+     reason.includes('заміщення') ||
+     reason.includes('перецеп') ||
+     reason.includes('перегруз'))
+  ) {
     return 'orange';
   }
 
-  // 4. Жёлтый: Не плановый рейс (planned / Плановий - Ні)
-  if (isNotPlanned) {
+  // 4. Жёлтый: только Неплановый + Причина створення содержит 'допка' или 'extra vehicle'
+  if (isNotPlanned && isDopkaReason(reason)) {
     return 'yellow';
   }
 
@@ -947,7 +1079,26 @@ function buildDynamicColumns(nodeCount, includeHidden = false) {
         raw: r => (r[`weight${i}`] !== null && r[`weight${i}`] !== undefined ? Math.round(r[`weight${i}`]) : '')
     });
     }   
+    cols.push({
+      key: 'totalAmount',
+      title: 'К-ть ШК',
+      num: true,
+      calc: true,
+      groupStart: true,
+      render: r => `<b>${fmtWeight(r.totalAmount)}</b>`,
+      raw: r => (r.totalAmount !== null && r.totalAmount !== undefined ? Math.round(r.totalAmount) : '')
+    });
 
+    for (let i = 1; i <= nodeCount; i++) {
+      cols.push({
+        key: `amount${i}`,
+        title: `К-ть ШК ${i}`,
+        num: true,
+        calc: true,
+        render: r => fmtWeight(r[`amount${i}`]),
+        raw: r => (r[`amount${i}`] !== null && r[`amount${i}`] !== undefined ? Math.round(r[`amount${i}`]) : '')
+      });
+    }
 
   cols.push(
     { key: 'scheduledVehicleType', title: 'Тип ТЗ План', groupStart: true, render: r => r.scheduledVehicleType || '—', raw: r => r.scheduledVehicleType },
@@ -1151,7 +1302,7 @@ function openRouteDetails(filteredIdx) {
       <td>${fmtTime(s.actualDeparture, r)}</td>
       <td>${fmtTime(s.scheduledArrival, r)}</td>
       <td>${fmtTime(s.actualArrival, r)}</td>
-      <td>${s.mileage} км</td>
+      <td>${s.mileage !== null && s.mileage !== undefined ? Number(s.mileage).toFixed(1) : '0.0'} км</td>
     </tr>
   `).join('');
 
