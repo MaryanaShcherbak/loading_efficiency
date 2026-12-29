@@ -1378,8 +1378,8 @@ async function exportExcel() {
 
   const exportRows = rows.map(r =>
     cols.map(c => {
-      // Для дат учитываем переключатель "Логістична доба", если есть tableVal
-      let val = c.tableVal ? c.tableVal(r) : c.raw(r);
+      
+      let val = c.raw(r);
       if (val === null || val === undefined) val = '';
       return {
         val: val,
