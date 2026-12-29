@@ -1271,13 +1271,11 @@ function renderTable() {
   const avgIdle = validIdles.length ? Math.round(validIdles.reduce((a, r) => a + r.idle1, 0) / validIdles.length) : 0;
   document.getElementById('kpiAvgIdle').innerText = formatMinutesHHMM(avgIdle, false);
 
-  if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding: 25px; color: var(--text-muted);">Немає даних для відображення</td></tr>`;
-    return;
-  }
-
   currentFilteredRows = rows;
   currentRenderedCount = 0;
+
+  const tableWrap = document.querySelector('.table-wrapper');
+  if (tableWrap) tableWrap.scrollTop = 0;
 
   if (rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding: 25px; color: var(--text-muted);">Немає даних для відображення</td></tr>`;
