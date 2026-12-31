@@ -75,6 +75,8 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+  checkServerStatus();
+  setInterval(checkServerStatus, 5000);
 });
 
 document.addEventListener('click', () => {
@@ -277,9 +279,15 @@ function openColumnsMenu(event) {
 
   const rect = event.currentTarget.getBoundingClientRect();
   menu.style.display = 'flex';
-  const leftPos = Math.min(rect.left, window.innerWidth - 285);
+
+  const topPos = Math.max(8, rect.bottom + 4);
+  const availHeight = window.innerHeight - topPos - 12;
+  menu.style.maxHeight = `${Math.max(200, availHeight)}px`;
+
+  const menuWidth = menu.offsetWidth || 285;
+  const leftPos = Math.min(rect.left, window.innerWidth - menuWidth - 8);
   menu.style.left = `${Math.max(8, leftPos)}px`;
-  menu.style.top = `${rect.bottom + 4}px`;
+  menu.style.top = `${topPos}px`;
 
   document.getElementById('colSearchInput').focus();
 }
@@ -401,9 +409,15 @@ function openExcelFilterMenu(event, colKey) {
 
   const rect = event.currentTarget.getBoundingClientRect();
   menu.style.display = 'flex';
-  const leftPos = Math.min(rect.left, window.innerWidth - 265);
+
+  const topPos = Math.max(8, rect.bottom + 4);
+  const availHeight = window.innerHeight - topPos - 12;
+  menu.style.maxHeight = `${Math.max(200, availHeight)}px`;
+
+  const menuWidth = menu.offsetWidth || 265;
+  const leftPos = Math.min(rect.left, window.innerWidth - menuWidth - 8);
   menu.style.left = `${Math.max(8, leftPos)}px`;
-  menu.style.top = `${rect.bottom + 4}px`;
+  menu.style.top = `${topPos}px`;
 
   filterExcelChecklist();
   searchInput.focus();
@@ -1378,7 +1392,7 @@ async function exportExcel() {
 
   const exportRows = rows.map(r =>
     cols.map(c => {
-      
+      // Для дат учитываем переключатель "Логістична доба", если есть tableVal
       let val = c.raw(r);
       if (val === null || val === undefined) val = '';
       return {
@@ -1417,4 +1431,31 @@ async function exportExcel() {
     statusMsg.innerText = 'Помилка експорту: ' + err.message;
     statusMsg.style.color = '#ef4444';
   }
+}
+async function checkServerStatus() {
+  const badge = document.getElementById('serverStatusBadge');
+  if (!badge) return;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+
+    const res = await fetch('http://127.0.0.1:5000/api/ping', {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      badge.classList.remove('server-offline');
+      badge.classList.add('server-online');
+      badge.innerHTML = 'Сервер запущено';
+      return;
+    }
+  } catch (e) {
+    // Сервер не отвечает
+  }
+
+  badge.classList.remove('server-online');
+  badge.classList.add('server-offline');
+  badge.innerHTML = 'Перед початком роботи<br>запустіть сервер';
 }

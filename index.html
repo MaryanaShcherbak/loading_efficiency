@@ -19,9 +19,11 @@
         <span id="statusMsg" class="status-msg">Оберіть параметри та натисніть «Отримати з DWH»</span>
         <button class="btn btn-secondary" onclick="openColumnsMenu(event)">👁 Колонки</button>
         <button class="btn btn-secondary" onclick="resetColumnFilters()">✖ Скинути фільтри</button>
-        <button class="btn btn-export" onclick="exportExcel()">📥 Експорт в Excel</button>
+        <button class="btn btn-export" onclick="exportExcel()"title="Експортуються лише видимі колонки, відфільтровані рядки та астрономічна доба">📥 Експорт в Excel</button>
         <div class="v-divider-sm"></div>
-        <span class="server-hint">Перед початком роботи<br>запустіть сервер</span>
+        <div id="serverStatusBadge" class="server-status server-offline">
+          Перед початком роботи<br>запустіть сервер
+        </div>
         <button class="btn-help" onclick="openHelpModal()" title="Інструкція з запуску">?</button>
       </div>
     </div>
@@ -105,7 +107,9 @@
 
       <!-- Настройки отображения таблицы -->
       <div class="form-group" style="min-width: 105px;">
-        <label class="label-green">К-ть вузлів:</label>
+        <label for="nodeCountInput" title="Кількість колонок сегментів/вузлів, що відображаються у таблиці">
+          К-ть вузлів:
+        </label>
         <div class="stepper">
           <button type="button" onclick="changeNodeCount(-1)">−</button>
           <input type="number" id="nodeCountInput" value="5" min="2" max="12" onchange="renderTable()">
@@ -114,7 +118,7 @@
       </div>
 
       <div class="form-group" style="min-width: 135px;">
-        <label class="label-accent">Дати ММ:</label>
+        <label class="label-accent" title="Змінює відображення дат Міжрегіональної доставки на логістичну добу">Дати ММ:</label>
         <label class="checkbox-box">
           <input type="checkbox" id="logisticTimeToggle" onchange="scheduleNodeCountRender()">
           <span>Логістична доба</span>
